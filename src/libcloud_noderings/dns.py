@@ -151,11 +151,13 @@ class NodeRingsDNSDriver(NodeRingsDriverMixin, DNSDriver):
             raise ZoneDoesNotExistError(value=f"no zone {zone_id}", driver=self, zone_id=zone_id)
         return self._to_zone(zone)
 
-    def create_zone(self, domain, type="master", ttl=None, extra=None):  # pylint: disable=redefined-builtin
+    def create_zone(self, domain, type="master", ttl=None, extra=None):
         """Create a zone. ``extra={"dnssec": True}`` also signs it with DNSSEC."""
         if type != "master":
             raise LibcloudError("NodeRings hosts master zones only", driver=self)
-        created = self._call(f"creating zone {domain}", self._client.create_dns_zone, api_dns.normalize_zone_name(domain))
+        created = self._call(
+            f"creating zone {domain}", self._client.create_dns_zone, api_dns.normalize_zone_name(domain)
+        )
         if (extra or {}).get("dnssec"):
             self._call("enabling DNSSEC", self._client.enable_dnssec, created["id"])
         # The create response omits the assigned nameservers; read the zone back.
@@ -196,7 +198,7 @@ class NodeRingsDNSDriver(NodeRingsDriverMixin, DNSDriver):
                 return record
         raise RecordDoesNotExistError(value=f"no record {name} {rtype} {value}", driver=self, record_id=record_id)
 
-    def create_record(self, name, zone, type, data, extra=None):  # pylint: disable=redefined-builtin
+    def create_record(self, name, zone, type, data, extra=None):
         """
         Add one value. ``name`` is relative to the zone (``None`` or ``""`` for the
         apex); ``extra={"ttl": 300}`` sets the TTL of the whole set.
@@ -211,7 +213,7 @@ class NodeRingsDNSDriver(NodeRingsDriverMixin, DNSDriver):
         self._write(zone, rel, rtype, values, ttl)
         return self.get_record(zone.id, _record_id(rel, rtype, str(data).strip()))
 
-    def update_record(self, record, name=None, type=None, data=None, extra=None):  # pylint: disable=redefined-builtin
+    def update_record(self, record, name=None, type=None, data=None, extra=None):
         """Replace one value; a new name or type moves the value to that set."""
         old_name, old_type, old_value = _parse_record_id(record.id)
         new_name = self._rel(name, record.zone) if name is not None else old_name
@@ -222,7 +224,9 @@ class NodeRingsDNSDriver(NodeRingsDriverMixin, DNSDriver):
             return self.create_record(new_name, record.zone, new_type, new_value, extra or {"ttl": record.ttl})
         rec = self._rrset(record.zone, old_name, old_type)
         values = [api_dns.from_api(old_type, v) for v in (rec or {}).get("rdata") or []]
-        values = [new_value if api_dns.canonical(old_type, v) == api_dns.canonical(old_type, old_value) else v for v in values]
+        values = [
+            new_value if api_dns.canonical(old_type, v) == api_dns.canonical(old_type, old_value) else v for v in values
+        ]
         if not values:
             values = [new_value]
         ttl = (extra or {}).get("ttl") or (rec or {}).get("ttl") or DEFAULT_TTL

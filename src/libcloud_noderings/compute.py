@@ -11,7 +11,16 @@ response never orders a second server.
 import re
 
 from libcloud.common.types import LibcloudError
-from libcloud.compute.base import KeyPair, Node, NodeAuthPassword, NodeAuthSSHKey, NodeDriver, NodeImage, NodeLocation, NodeSize
+from libcloud.compute.base import (
+    KeyPair,
+    Node,
+    NodeAuthPassword,
+    NodeAuthSSHKey,
+    NodeDriver,
+    NodeImage,
+    NodeLocation,
+    NodeSize,
+)
 from libcloud.compute.types import KeyPairDoesNotExistError, NodeState
 
 from libcloud_noderings import PROVIDER
@@ -57,7 +66,9 @@ class NodeRingsNodeDriver(NodeRingsDriverMixin, NodeDriver):
         "reinstalling": NodeState.REBOOTING,
     }
 
-    def __init__(self, key=None, secure=True, host=None, port=None, ex_organization_id=None, ex_wait_timeout=900, **kwargs):
+    def __init__(
+        self, key=None, secure=True, host=None, port=None, ex_organization_id=None, ex_wait_timeout=900, **kwargs
+    ):
         super().__init__(key or "-", secure=secure, host=host, port=port, **kwargs)
         self.connection.key = self._setup_noderings(key, ex_organization_id, ex_wait_timeout)
 
@@ -162,7 +173,7 @@ class NodeRingsNodeDriver(NodeRingsDriverMixin, NodeDriver):
             )
         return out
 
-    def list_images(self, location=None, ex_only_active=True):  # pylint: disable=unused-argument
+    def list_images(self, location=None, ex_only_active=True):
         """Operating systems a server can be ordered with, such as ``ubuntu_24_04``."""
         distros = self._call("listing images", self._client.list_distros)
         out = []
@@ -261,7 +272,9 @@ class NodeRingsNodeDriver(NodeRingsDriverMixin, NodeDriver):
 
         ruleset_id = None
         if ex_firewall_ruleset:
-            ruleset_id = self._call("resolving the firewall ruleset", api_compute.resolve_ruleset, client, ex_firewall_ruleset)
+            ruleset_id = self._call(
+                "resolving the firewall ruleset", api_compute.resolve_ruleset, client, ex_firewall_ruleset
+            )
 
         vm = self._call(
             f"ordering {name}",
@@ -281,7 +294,13 @@ class NodeRingsNodeDriver(NodeRingsDriverMixin, NodeDriver):
             vm = self._wait_address(vm["id"])
         if ruleset_id:
             vm = self._call(
-                "attaching the firewall", api_compute.attach_firewall, client, vm["id"], ruleset_id, True, self.ex_wait_timeout
+                "attaching the firewall",
+                api_compute.attach_firewall,
+                client,
+                vm["id"],
+                ruleset_id,
+                True,
+                self.ex_wait_timeout,
             )
         return self._to_node(vm)
 
@@ -294,13 +313,21 @@ class NodeRingsNodeDriver(NodeRingsDriverMixin, NodeDriver):
                 raise NodeRingsUsageError(f"provisioning of {vm_id} failed; delete it and try another offer")
             return (vm.get("crStatus") == "CR_STATUS_APPLIED" and bool(vm.get("ipv4") or vm.get("ipv6"))), vm
 
-        from libcloud_noderings._api.client import Waiter  # pylint: disable=import-outside-toplevel
+        from libcloud_noderings._api.client import Waiter
 
-        return self._call("waiting for the server", Waiter(self.ex_wait_timeout).wait, "the server to get an address", check)
+        return self._call(
+            "waiting for the server", Waiter(self.ex_wait_timeout).wait, "the server to get an address", check
+        )
 
     def _power(self, node, want):
         self._call(
-            f"changing the power of {node.name}", api_compute.set_power, self._client, node.id, want, True, self.ex_wait_timeout
+            f"changing the power of {node.name}",
+            api_compute.set_power,
+            self._client,
+            node.id,
+            want,
+            True,
+            self.ex_wait_timeout,
         )
         return True
 
@@ -322,7 +349,7 @@ class NodeRingsNodeDriver(NodeRingsDriverMixin, NodeDriver):
                     raise
             return True
 
-        from libcloud_noderings._api.client import Waiter  # pylint: disable=import-outside-toplevel
+        from libcloud_noderings._api.client import Waiter
 
         return self._call(f"deleting {node.name}", Waiter(self.ex_wait_timeout).retry_busy, delete)
 
@@ -344,7 +371,13 @@ class NodeRingsNodeDriver(NodeRingsDriverMixin, NodeDriver):
         """Attach a firewall ruleset (name or ID) to the node."""
         ruleset_id = self._call("resolving the firewall ruleset", api_compute.resolve_ruleset, self._client, ruleset)
         self._call(
-            "attaching the firewall", api_compute.attach_firewall, self._client, node.id, ruleset_id, True, self.ex_wait_timeout
+            "attaching the firewall",
+            api_compute.attach_firewall,
+            self._client,
+            node.id,
+            ruleset_id,
+            True,
+            self.ex_wait_timeout,
         )
         return True
 
@@ -354,7 +387,13 @@ class NodeRingsNodeDriver(NodeRingsDriverMixin, NodeDriver):
         current = vm.get("firewallRulesetId")
         if current:
             self._call(
-                "detaching the firewall", api_compute.detach_firewall, self._client, node.id, current, True, self.ex_wait_timeout
+                "detaching the firewall",
+                api_compute.detach_firewall,
+                self._client,
+                node.id,
+                current,
+                True,
+                self.ex_wait_timeout,
             )
         return True
 

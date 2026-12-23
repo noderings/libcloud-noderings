@@ -77,7 +77,7 @@ class NodeRingsDriverMixin:
         )
         return token
 
-    def _open(self, url, method, data, headers, timeout):  # pylint: disable=unused-argument
+    def _open(self, url, method, data, headers, timeout):
         parts = urlsplit(url)
         action = parts.path + (f"?{parts.query}" if parts.query else "")
         send = {k: v for k, v in headers.items() if k.lower() not in ("authorization", "user-agent")}

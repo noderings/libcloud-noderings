@@ -15,7 +15,9 @@ from libcloud.compute.types import NodeState
 from libcloud_noderings.compute import NodeRingsNodeDriver
 from libcloud_noderings.dns import NodeRingsDNSDriver
 
-TOKEN = next((os.environ[v] for v in ("NODERINGS_TOKEN", "NODERINGS_API_TOKEN", "NR_API_TOKEN") if os.environ.get(v)), None)
+TOKEN = next(
+    (os.environ[v] for v in ("NODERINGS_TOKEN", "NODERINGS_API_TOKEN", "NR_API_TOKEN") if os.environ.get(v)), None
+)
 live = pytest.mark.skipif(not TOKEN, reason="needs NODERINGS_TOKEN (calls the real NodeRings API)")
 billed = pytest.mark.skipif(
     not (TOKEN and os.environ.get("NODERINGS_TEST_BILLED") == "1"),
@@ -77,7 +79,9 @@ def test_node_lifecycle(tmp_path):
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(tmp_path / "k")], check=True)
     pub = (tmp_path / "k.pub").read_text()
 
-    node = compute.create_node(f"{RUN}-vm", size, image, location=location, auth=NodeAuthSSHKey(pub), ex_tags=["libcloud"])
+    node = compute.create_node(
+        f"{RUN}-vm", size, image, location=location, auth=NodeAuthSSHKey(pub), ex_tags=["libcloud"]
+    )
     try:
         assert node.public_ips
         node, ips = compute.wait_until_running([node], wait_period=10, timeout=900)[0]

@@ -136,9 +136,9 @@ API's message.
 ## Development
 
 ```shell
-pip install -e ".[test]"
-pytest                    # unit tests against an in-memory NodeRings API
-ruff check . && ruff format --check .
+pip install -e ".[test,lint]"   # or: make venv
+make check                # Ruff lint and format check, then the unit tests (in-memory NodeRings API)
+make fmt                  # apply Ruff's fixes and formatting
 ```
 
 The live tests call the real API and remove everything they create:

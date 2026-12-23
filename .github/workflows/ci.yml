@@ -26,11 +26,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[test]" "apache-libcloud==${{ matrix.libcloud }}" ruff build
+      - run: pip install -e ".[test,lint]" "apache-libcloud==${{ matrix.libcloud }}" build
+      # The same commands as the local `make check`; Ruff is pinned in pyproject.toml.
       - name: Ruff
-        run: ruff check . && ruff format --check .
+        run: make lint RUFF=ruff
       - name: Unit tests
-        run: pytest tests --ignore=tests/test_live.py
+        run: make test
       - name: Build
         run: python -m build
 

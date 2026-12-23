@@ -43,7 +43,10 @@ def test_reads_retry_on_unavailable(monkeypatch):
     with requests_mock.Mocker() as m:
         m.get(
             f"{API}/v1/distros",
-            [{"status_code": 503, "json": {"message": "busy"}}, {"json": {"distros": [{"distro": "DISTRO_DEBIAN_13"}]}}],
+            [
+                {"status_code": 503, "json": {"message": "busy"}},
+                {"json": {"distros": [{"distro": "DISTRO_DEBIAN_13"}]}},
+            ],
         )
         assert [i.id for i in driver.list_images()] == ["debian_13"]
         assert m.call_count == 2

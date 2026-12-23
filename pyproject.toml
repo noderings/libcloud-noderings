@@ -31,6 +31,7 @@ Changelog = "https://github.com/noderings/libcloud-noderings/blob/main/CHANGELOG
 
 [project.optional-dependencies]
 test = ["pytest>=8", "requests-mock>=1.11"]
+lint = ["ruff==0.17.6"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -46,9 +47,16 @@ markers = [
 ]
 
 [tool.ruff]
-line-length = 130
+line-length = 120
 target-version = "py310"
+# The shared NodeRings API client is copied in from another repository: not linted here.
 extend-exclude = ["src/libcloud_noderings/_api", "tests/fakeapi.py"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF022", "UP007", "UP040"]
+
+[tool.ruff.lint.per-file-ignores]
+# Libcloud's driver API declares these as plain class-level dicts and lists (3 findings).
+"src/libcloud_noderings/compute.py" = ["RUF012"]
+"src/libcloud_noderings/dns.py" = ["RUF012"]

@@ -26,10 +26,10 @@ def test_catalog(compute):
 def test_create_node_with_ssh_key(compute, fake):
     loc = compute.list_locations()[0]
     size = compute.list_sizes(loc)[0]
-    image = [i for i in compute.list_images() if i.id == "debian_13"][0]
+    image = next(i for i in compute.list_images() if i.id == "debian_13")
     node = compute.create_node("web-1", size, image, location=loc, auth=NodeAuthSSHKey(PUB), ex_tags=["web"])
     body = fake.created_vm_bodies[-1]
-    key = list(fake.ssh_keys.values())[0]
+    key = next(iter(fake.ssh_keys.values()))
     assert key["name"] == "libcloud-web-1"
     assert body["distro"] == "DISTRO_DEBIAN_13"
     assert body["sshKeyIds"] == [key["id"]]
@@ -45,10 +45,15 @@ def test_create_node_with_password_and_firewall(compute, fake):
     fake("https://api.noderings.com/v1/firewall/rulesets", "POST", b'{"ruleset":{"name":"web"}}', {}, 1)
     loc = compute.list_locations()[0]
     node = compute.create_node(
-        "web-1", "SC-GC-1C-1G-20", "ubuntu_24_04", location=loc, auth=NodeAuthPassword("s3cret"), ex_firewall_ruleset="web"
+        "web-1",
+        "SC-GC-1C-1G-20",
+        "ubuntu_24_04",
+        location=loc,
+        auth=NodeAuthPassword("s3cret"),
+        ex_firewall_ruleset="web",
     )
     assert fake.created_vm_bodies[-1]["password"] == "s3cret"
-    assert fake.vms[node.id]["firewallRulesetId"] == list(fake.rulesets)[0]
+    assert fake.vms[node.id]["firewallRulesetId"] == next(iter(fake.rulesets))
 
 
 def test_create_node_needs_auth_and_location(compute):
@@ -62,7 +67,11 @@ def test_unknown_offer_is_explained(compute):
     from libcloud.compute.base import NodeLocation
 
     nowhere = NodeLocation(
-        "United States/Nowhere", "Nowhere", "United States", compute, extra={"country": "United States", "city": "Nowhere"}
+        "United States/Nowhere",
+        "Nowhere",
+        "United States",
+        compute,
+        extra={"country": "United States", "city": "Nowhere"},
     )
     with pytest.raises(LibcloudError, match="No offer for plan code SC-GC-1C-1G-20 in Nowhere"):
         compute.create_node("web-1", "SC-GC-1C-1G-20", "ubuntu_24_04", location=nowhere, auth=NodeAuthPassword("x"))
@@ -71,7 +80,9 @@ def test_unknown_offer_is_explained(compute):
 @pytest.mark.parametrize("provider", [ACME_ID, "acme-hosting", "Acme Hosting", "  acme HOSTING "])
 def test_create_node_from_the_named_provider(compute, fake, provider):
     loc = compute.list_locations()[0]
-    compute.create_node("web-1", "SC-GC-1C-1G-20", "ubuntu_24_04", location=loc, auth=NodeAuthPassword("x"), ex_provider=provider)
+    compute.create_node(
+        "web-1", "SC-GC-1C-1G-20", "ubuntu_24_04", location=loc, auth=NodeAuthPassword("x"), ex_provider=provider
+    )
     body = fake.created_vm_bodies[-1]
     assert body["planId"] == ACME_PLAN_ID and body["regionId"] == ACME_REGION_ID
 
@@ -100,7 +111,12 @@ def test_create_node_fails_for_an_unknown_provider(compute, fake):
     loc = compute.list_locations()[0]
     with pytest.raises(LibcloudError, match="from provider Nobody Hosting"):
         compute.create_node(
-            "web-1", "SC-GC-1C-1G-20", "ubuntu_24_04", location=loc, auth=NodeAuthPassword("x"), ex_provider="Nobody Hosting"
+            "web-1",
+            "SC-GC-1C-1G-20",
+            "ubuntu_24_04",
+            location=loc,
+            auth=NodeAuthPassword("x"),
+            ex_provider="Nobody Hosting",
         )
     assert not fake.created_vm_bodies
 
@@ -110,7 +126,12 @@ def test_create_node_refuses_a_provider_name_two_providers_share(compute, fake):
     loc = compute.list_locations()[0]
     with pytest.raises(LibcloudError, match="more than one provider is named acme hosting"):
         compute.create_node(
-            "web-1", "SC-GC-1C-1G-20", "ubuntu_24_04", location=loc, auth=NodeAuthPassword("x"), ex_provider="acme hosting"
+            "web-1",
+            "SC-GC-1C-1G-20",
+            "ubuntu_24_04",
+            location=loc,
+            auth=NodeAuthPassword("x"),
+            ex_provider="acme hosting",
         )
     assert not fake.created_vm_bodies
 
